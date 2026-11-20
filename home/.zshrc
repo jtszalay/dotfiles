@@ -17,8 +17,6 @@ setopt HIST_VERIFY               # Don't execute immediately upon history expans
 
 unsetopt autocd
 
-export PATH=$HOME/.bun/bin:$HOME/bin:$HOME/.local/bin:$PATH
-
 # Strip stale mise install paths injected by parent processes — most
 # commonly VS Code Remote's resolved shell env, captured at server
 # startup and replayed into every terminal. Tools migrated to nix; the
