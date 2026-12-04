@@ -21,13 +21,14 @@
       let
         pkgs = import nixpkgs {
           inherit system;
-          # claude-code is unfree; allow it by name rather than everything.
-          config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [ "claude-code" ];
+          # claude-code and amp-cli are unfree; allow them by name rather than everything.
+          config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [ "amp-cli" "claude-code" ];
         };
       in {
         packages.default = pkgs.buildEnv {
           name = "personal-tools";
           paths = with pkgs; [
+            amp-cli          # amp
             atuin
             cargo-binstall
             claude-code
