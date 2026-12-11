@@ -17,13 +17,16 @@
   };
 
   outputs = { self, nixpkgs, flake-utils, jj-domino, home-manager, rex }:
+    let
+      # claude-code and amp-cli are unfree; allow them by name rather than everything.
+      pkgsFor = system: import nixpkgs {
+        inherit system;
+        config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [ "amp-cli" "claude-code" ];
+      };
+    in
     flake-utils.lib.eachDefaultSystem (system:
       let
-        pkgs = import nixpkgs {
-          inherit system;
-          # claude-code and amp-cli are unfree; allow them by name rather than everything.
-          config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) [ "amp-cli" "claude-code" ];
-        };
+        pkgs = pkgsFor system;
       in {
         packages.default = pkgs.buildEnv {
           name = "personal-tools";
@@ -47,10 +50,11 @@
         };
       })
     // {
-      # home-manager owns what needs more than a binary on PATH: the rex user service,
-      # its terminfo entry, and its ssh guard. Plain CLI tools stay in packages.default.
+      # home-manager owns what needs more than a binary on PATH: the rex and amp user
+      # services, rex's terminfo entry, and its ssh guard. Plain CLI tools stay in
+      # packages.default.
       homeConfigurations.james = home-manager.lib.homeManagerConfiguration {
-        pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        pkgs = pkgsFor "x86_64-linux";
         modules = [
           rex.homeManagerModules.default
           ./home.nix

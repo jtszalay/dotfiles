@@ -4,8 +4,25 @@ _dotfiles := justfile_directory()
 default:
     @just --list
 
-# Bump input pins (flake.lock) and apply
-upgrade: bump apply
+# Bump input pins (flake.lock), apply, and offer to restart services
+upgrade: bump apply restart
+
+# Offer to restart running services that `apply` leaves on the old version
+restart:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Rex goes last: restarting it can end the session this runs in.
+    # systemd still finishes the restart if this shell dies.
+    for unit in amp rex; do
+        systemctl --user is-active --quiet "$unit" 2>/dev/null || continue
+        [ -t 0 ] || { echo "$unit: not restarted (no terminal to ask)."; continue; }
+        read -rp "Restart $unit? It ends every running $unit session. [y/N] " answer
+        if [[ $answer == [yY]* ]]; then
+            systemctl --user restart "$unit"
+        else
+            echo "$unit: kept running. Restart later with: systemctl --user restart $unit"
+        fi
+    done
 
 # Bump input pins only (no rebuild yet)
 bump:
@@ -20,6 +37,12 @@ apply:
 rex-status:
     systemctl --user status rex --no-pager || true
     journalctl --user -u rex -n 30 --no-pager
+
+# Show the amp runner's status, served directories, and recent log
+amp-status:
+    systemctl --user status amp --no-pager || true
+    amp runner list || true
+    journalctl --user -u amp -n 30 --no-pager
 
 # Bump only one input (e.g. `just bump-input nixpkgs`)
 bump-input input:

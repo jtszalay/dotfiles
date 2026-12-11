@@ -73,13 +73,32 @@ rex hosts add devbox-<user> unix:///Users/<mac user>/.ssh/rex-devbox-<user>.sock
 uses it, so git over ssh works in rex shells while the forward is open. The
 open session also keeps the devbox's idle shutdown from stopping it.
 
+## Amp runner
+
+`home.nix` runs the `amp` systemd user service, a headless runner
+(`amp --no-tui`) that serves threads started from ampcode.com in `/opt/ngrok`
+(the default for new threads) and this checkout. Pick one per thread with
+`--runner-dir`; edit `ampRunnerDirs` in `home.nix` to change the list. Its
+runner ID is the hostname, so `--executor runner:$(hostname)` targets it.
+Serve more ad hoc with `amp runner dirs add`.
+
+Run `amp login` once before the first `just apply`; without it the service
+fails and keeps retrying. Amp's self-updater is turned off in
+`~/.config/amp/settings.json`, so updates come from `just upgrade`.
+
+`just apply` never restarts a running runner, since that ends its threads.
+`just upgrade` asks before restarting it (or run `just restart`). Status and
+logs: `just amp-status`.
+
 ## Day-to-day
 
 ```sh
 just            # show available recipes
-just upgrade    # bump pins (flake.lock) and rebuild
+just upgrade    # bump pins (flake.lock), rebuild, offer to restart amp/rex
 just apply      # rebuild the profile and switch home-manager, no bump
+just restart    # offer to restart running amp/rex
 just rex-status # rex service status and log
+just amp-status # amp runner status, served dirs, and log
 just packages   # list every tool with its resolved version
 just rollback   # revert to previous nix profile generation
 just edit       # open flake.nix in $EDITOR
@@ -98,7 +117,7 @@ uncommitted changes here.
 ├── justfile
 ├── flake.nix          # nix profile source + home-manager config
 ├── flake.lock
-├── home.nix           # home-manager: rex service, ssh config
+├── home.nix           # home-manager: rex and amp services, ssh config
 └── home/              # mirror of $HOME, symlinked in by install.sh
     ├── .gitconfig
     ├── .gitignore_global
